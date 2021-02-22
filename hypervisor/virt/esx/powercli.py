@@ -57,7 +57,3 @@ class PowerCLI():
 
     def guest_resume():
         pass
-
-
-cli = PowerCLI('192.0.2.152', admin_user='administrator@vsphere.local', admin_passwd='REDACTED_CCT_3169', ssh_user='REDACTED_CCT_3169', ssh_passwd='REDACTED_CCT_3169')
-cli.info()
