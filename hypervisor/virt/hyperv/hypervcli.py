@@ -87,8 +87,26 @@ class HypervCLI:
         must not match a different VM). The filter compares the
         adapter's VMName, not its Name: Name is the NIC name
         ("Network Adapter" by default), which never equals the VM name
-        on default-configured guests. The first IPv4 is returned; IPv6
-        and loopback addresses are ignored.
+        on default-configured guests.
+
+        Selection semantics (changed from the former code): the first
+        IPv4 address in Hyper-V's own listing order is returned --
+        IPv6, loopback and IPv4 link-local addresses are skipped. On a
+        multi-NIC or multi-address guest, whichever address Hyper-V
+        lists first wins; there is no routability preference. The
+        former code returned the first whitespace token of the same
+        listing, which could be an IPv6 address.
+
+        The command runs "PowerShell -Command" explicitly, so it does
+        not depend on PowerShell being the ssh session's DefaultShell.
+        It assumes the session's default shell passes the command
+        string and the session's stdin through to the PowerShell child
+        without expanding "$n" -- cmd.exe, the Windows OpenSSH default,
+        does exactly that -- and that "PowerShell" is on PATH (it is,
+        on any Windows host running OpenSSH). A session configured
+        with DefaultShell=powershell.exe is not supported: the outer
+        shell would expand the undefined "$n" to nothing before the
+        inner PowerShell parses the command.
         :param guest_name: the guest name for hyperv guest
         :return: the first IPv4 for the guest, or None
         """
