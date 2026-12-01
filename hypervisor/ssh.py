@@ -17,7 +17,9 @@ class SSHConnect:
         :param str pwd: The password to use when connecting.
         :param str rsafile: The path of the ssh private key to use when connecting to the server
         :param int port: The server port to connect to, the default port is 22.
-        :param int timeout: Time to wait for the ssh command to finish.
+        :param int timeout: Time in seconds allowed for establishing the
+            ssh connection (passed to paramiko's connect); it does not
+            bound command execution -- see runcmd(timeout=).
         """
         self.host = host
         self.user = user
@@ -123,8 +125,15 @@ class SSHConnect:
         """Executes SSH command on remote hostname.
         :param str cmd: The command to run
         :param str if_stdout: default to return the stderr
-        :param int timeout: time in seconds to wait for the command to
-            finish (default: None for no timeout)
+        :param int timeout: time in seconds bounding each wait phase of
+            the command independently: the channel-open window, the
+            exit-status wait and the output read each get up to this
+            long, so worst-case wall time is about three times
+            timeout. This is not a single end-to-end deadline -- a
+            reconnect after a failed channel open restarts the phases
+            on a fresh connection and additionally pays the
+            constructor's connection timeout for the handshake.
+            (default: None for no timeout)
         :param str input_text: text written to the remote command's
             stdin (default: None for no input). Pass untrusted values
             here instead of interpolating them into the command string.
