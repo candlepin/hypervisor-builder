@@ -118,7 +118,7 @@ class HypervCLI:
             '.IpAddresses"'
         )
         try:
-            ret, output = self.ssh.runcmd(
+            _, output = self.ssh.runcmd(
                 cmd, if_stdout=True, input_text=f"{guest_name}\n", timeout=60
             )
         except FailException:

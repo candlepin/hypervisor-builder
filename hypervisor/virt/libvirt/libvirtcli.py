@@ -183,7 +183,7 @@ class LibvirtCLI:
             # the local side never interpolates the guest name.
             cmd = f'read -r dom; virsh domifaddr "$dom" --source {source}'
             try:
-                ret, output = self.ssh.runcmd(
+                _, output = self.ssh.runcmd(
                     cmd,
                     if_stdout=True,
                     input_text=f"{guest_name}\n",
@@ -202,44 +202,6 @@ class LibvirtCLI:
                 return ip
         logger.error(f"Failed to get libvirt({self.server}) guest ip")
         return None
-
-    def get_gateway(self, host_ip):
-        """
-        Get the gateway by ip route command
-        :param host_ip: the ip for the libvirt host
-        :param host_user: the ssh username for the libvirt host
-        :param host_pwd: the ssh password for the libvirt host
-        :return: the gateway for host
-        """
-        cmd = f"ip route | grep {host_ip} | grep /"
-        ret, output = self.ssh.runcmd(cmd)
-        if not ret and output is not None and output != "":
-            output = output.strip().split(" ")
-            if len(output) > 0:
-                gateway = output[0]
-                return gateway
-        else:
-            logger.error(f"Failed to get gateway({host_ip})")
-            return None
-
-    def get_guest_mac(self, guest_name):
-        """
-        Get the mac address for the guest
-        :param guest_name: name for the specific guest
-        :return: the mac address for the guest
-        """
-        cmd = f"virsh dumpxml {guest_name} | grep 'mac address'"
-        ret, output = self.ssh.runcmd(cmd)
-        if ret == 0:
-            mac_addr = re.findall(r"mac address='(.*?)'", output)[0]
-            if mac_addr is not None or mac_addr != "":
-                logger.info(
-                    f"Succeeded to get libvirt({self.server}) guest mac: {mac_addr}"
-                )
-                return mac_addr
-        else:
-            logger.error(f"Failed to get libvirt({self.server}) guest mac address")
-            return None
 
     def guest_autostart(self, guest_name):
         """
