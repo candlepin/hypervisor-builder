@@ -165,6 +165,16 @@ class LibvirtCLI:
         hypervisor and walked the whole subnet to match the guest MAC.
         The guest name is untrusted input: it rides the ssh session's
         stdin into a fixed remote command, never the command string.
+
+        Selection semantics (changed from the former code): the first
+        IPv4 address the plane reports is returned, in domifaddr's own
+        interface order (the agent source is queried first, the ARP
+        fallback only when it reports nothing usable) -- IPv6, loopback
+        and IPv4 link-local addresses are skipped. On a multi-NIC
+        guest, whichever interface domifaddr lists first wins; there
+        is no routability preference. The former scan instead matched
+        the guest MAC against a walk of the whole subnet and returned
+        whatever address that (possibly stale) match produced.
         :param guest_name: name for the specific guest
         :return: the guest ip, or None when it cannot be discovered
         """
