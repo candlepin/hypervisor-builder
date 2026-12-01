@@ -78,6 +78,18 @@ class TestFirstIpv4:
     def test_first_ipv4_wins_over_loopback(self):
         assert first_ipv4(DOMIFADDR_AGENT_OUTPUT) == "192.0.2.50"
 
+    def test_first_ipv4_wins_over_link_local(self):
+        assert first_ipv4("169.254.0.1 192.0.2.70") == "192.0.2.70"
+
+    def test_link_local_only_yields_none(self):
+        assert first_ipv4("169.254.0.1") is None
+
+    def test_octets_are_shape_checked_only(self):
+        # Deliberately unfiltered (see the docstring): the pattern
+        # trusts the management plane's structured replies, so an
+        # out-of-range quad is returned as-is rather than rejected.
+        assert first_ipv4("999.999.999.999") == "999.999.999.999"
+
     def test_cidr_prefix_is_dropped(self):
         assert first_ipv4("192.0.2.50/24") == "192.0.2.50"
 
@@ -115,6 +127,18 @@ class TestLibvirtGuestIp:
         fake = FakeSSH([(1, ""), (1, "")])
         assert make_libvirt(fake).guest_ip("guest-1") is None
         assert [c["cmd"].rsplit(" ", 1)[-1] for c in fake.calls] == ["agent", "arp"]
+
+    def test_link_local_address_is_skipped(self):
+        # domifaddr can report a link-local address on the same
+        # interface before the real one; it must not win.
+        agent_output = (
+            " Name       MAC address        Protocol     Address\n"
+            "  ---------------------------------------------------------\n"
+            "  eth0      52:54:00:aa:bb:cc  ipv4         169.254.0.1/16\n"
+            "  eth0      52:54:00:aa:bb:cc  ipv4         192.0.2.52/24\n"
+        )
+        fake = FakeSSH([(0, agent_output)])
+        assert make_libvirt(fake).guest_ip("guest-1") == "192.0.2.52"
 
     def test_timeout_on_agent_falls_back_to_arp(self):
         fake = FakeSSH([FailException("timed out"), (0, DOMIFADDR_ARP_OUTPUT)])
@@ -156,6 +180,10 @@ class TestHypervGuestIp:
     def test_ipv6_and_loopback_are_ignored(self):
         fake = FakeSSH([(0, "{fe80::1, 127.0.0.1, 192.0.2.61}\n")])
         assert make_hyperv(fake).guest_ip("guest-1") == "192.0.2.61"
+
+    def test_link_local_is_ignored(self):
+        fake = FakeSSH([(0, "{169.254.0.1, 192.0.2.62}\n")])
+        assert make_hyperv(fake).guest_ip("guest-1") == "192.0.2.62"
 
     def test_empty_output_yields_none(self):
         fake = FakeSSH([(0, "")])
